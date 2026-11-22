@@ -17,10 +17,32 @@ describe("zpack.json shellCommands", () => {
 		const { argsRegex } = readShellCommand();
 
 		// when
-		const matched = new RegExp(argsRegex).test(WATCHER_ARGS);
+		const matched = new RegExp(argsRegex).test(WATCHER_ARGS.join(" "));
 
 		// then
 		expect(matched).toBe(true);
+	});
+
+	it("should_putCommandLast_when_argsAreWatcherArgs", () => {
+		// given
+		const args = WATCHER_ARGS;
+
+		// when
+		const commandFlagIndex = args.indexOf("-Command");
+
+		// then
+		expect(commandFlagIndex).toBe(args.length - 2);
+	});
+
+	it("should_keepCommandAsOneArg_when_argsAreWatcherArgs", () => {
+		// given
+		const args = WATCHER_ARGS;
+
+		// when
+		const command = args.at(-1);
+
+		// then
+		expect(command?.startsWith("& (Join-Path")).toBe(true);
 	});
 
 	it("should_rejectArgs_when_argsAreExtended", () => {
@@ -28,7 +50,7 @@ describe("zpack.json shellCommands", () => {
 		const { argsRegex } = readShellCommand();
 
 		// when
-		const matched = new RegExp(argsRegex).test(`${WATCHER_ARGS} & calc`);
+		const matched = new RegExp(argsRegex).test(`${WATCHER_ARGS.join(" ")} & calc`);
 
 		// then
 		expect(matched).toBe(false);

@@ -24,7 +24,7 @@
 				"shellCommands": [
 					{
 						"program": "powershell",
-						"argsRegex": "^-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"& \\(Join-Path \\$env:USERPROFILE '\\.glzr\\\\zebar\\\\bar-gruvvy-claude\\\\scripts\\\\watch\\.ps1'\\)\"$"
+						"argsRegex": "^-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command & \\(Join-Path \\$env:USERPROFILE '\\.glzr\\\\zebar\\\\bar-gruvvy-claude\\\\scripts\\\\watch\\.ps1'\\)$"
 					}
 				]
 			},

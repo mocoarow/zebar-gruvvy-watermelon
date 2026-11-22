@@ -43,7 +43,7 @@ export function useClaudeStatus(): Accessor<States> {
 
 	const start = async () => {
 		try {
-			const spawned = await zebar.shellSpawn(WATCHER_PROGRAM, WATCHER_ARGS);
+			const spawned = await zebar.shellSpawn(WATCHER_PROGRAM, [...WATCHER_ARGS]);
 			if (disposed) {
 				spawned.kill();
 				return;
