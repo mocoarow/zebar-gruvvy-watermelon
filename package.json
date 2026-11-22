@@ -4,6 +4,7 @@
 	"description": "Simple bar with Gruvvy Watermelon theme and glazewm workspaces support",
 	"scripts": {
 		"build": "tsc --noEmit && vite build",
+		"test": "vitest run",
 		"prepublish": "pnpm build",
 		"publish": "zebar publish",
 		"dev": "vite build --watch"
@@ -17,7 +18,8 @@
 		"solid-js": "1.9.9",
 		"solid-motionone": "^1.0.4",
 		"tailwind-merge": "^3.3.1",
-		"zebar": "^3.1.1"
+		"zebar": "^3.1.1",
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
 		"@tailwindcss/postcss": "^4.1.13",
@@ -27,9 +29,7 @@
 		"tailwindcss": "^4.1.13",
 		"typescript": "5.9.2",
 		"vite": "7.1.3",
-		"vite-plugin-solid": "2.11.8"
+		"vite-plugin-solid": "2.11.8",
+		"vitest": "^5.1.1"
 	}
 }
-
-
-
