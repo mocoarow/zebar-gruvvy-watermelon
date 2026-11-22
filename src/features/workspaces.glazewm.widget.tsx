@@ -5,9 +5,12 @@ import { useProviders } from "@providers/index";
 import { createStoredSignal } from "@/components/signal-storage.hook";
 import { WorkspaceDisplayMode } from "@/components/workspaces.types";
 import { FaSolidDesktop } from "solid-icons/fa";
+import { ClaudeStatusIcons } from "./claude-status/claude-status-icons";
+import { useClaudeStatus } from "./claude-status/use-claude-status";
 
 export function WorkspacesGlazewmWidget() {
   const providers = useProviders();
+  const states = useClaudeStatus();
 
   const displayModeStorageKey = createMemo(() => {
     const deviceId = providers.glazewm?.currentMonitor.deviceName;
@@ -105,6 +108,9 @@ export function WorkspacesGlazewmWidget() {
                       </Show>
                     </Match>
                   </Switch>
+                  <ClaudeStatusIcons
+                    states={states().get(workspace().name) ?? []}
+                  />
                 </Motion.button>
               </Motion.span>
             </Show>

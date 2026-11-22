@@ -1,6 +1,6 @@
 {
 	"$schema": "https://github.com/glzr-io/zebar/raw/v3.1.0/resources/zpack-schema.json",
-	"name": "bar-gruvvy-watermelon",
+	"name": "bar-gruvvy-claude",
 	"version": "1.0.0",
 	"description": "Fork of bar-rose-pine with Gruvvy Watermelon theme and glazewm workspaces support.",
 	"tags": ["workspaces", "gruvvy-watermelon", "media", "glazewm"],
@@ -8,20 +8,25 @@
 	"repositoryUrl": "https://github.com/zacccharv/zebar-gruvvy-watermelon",
 	"widgets": [
 		{
-			"name": "bar-gruvvy-watermelon",
+			"name": "bar-gruvvy-claude",
 			"htmlPath": "./dist/src/widgets/bar/glazewm/index.html",
 			"zOrder": "normal",
 			"shownInTaskbar": false,
 			"focused": false,
 			"resizable": false,
 			"transparent": true,
-			"includeFiles": ["dist/**/*"],
+			"includeFiles": ["dist/**/*", "scripts/**/*"],
 			"caching": {
 				"defaultDuration": 604800,
 				"rules": []
 			},
 			"privileges": {
-				"shellCommands": []
+				"shellCommands": [
+					{
+						"program": "powershell",
+						"argsRegex": "^-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"& \\(Join-Path \\$env:USERPROFILE '\\.glzr\\\\zebar\\\\bar-gruvvy-claude\\\\scripts\\\\watch\\.ps1'\\)\"$"
+					}
+				]
 			},
 			"presets": [
 				{
