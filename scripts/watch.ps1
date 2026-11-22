@@ -3,6 +3,8 @@
 $IntervalMs = 1000
 $dir = Join-Path $env:USERPROFILE '.glzr\claude-status'
 $bootTime = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().ToString('o')
+$parentId = (Get-CimInstance Win32_Process -Filter "ProcessId=$PID").ParentProcessId
+$parent = Get-Process -Id $parentId -ErrorAction SilentlyContinue
 
 function Read-StatusFile([IO.FileInfo]$item) {
     try {
@@ -35,7 +37,7 @@ function Get-Snapshot {
 }
 
 $previous = $null
-while ($true) {
+while ($null -ne $parent -and -not $parent.HasExited) {
     $current = Get-Snapshot
     if ($current -ne $previous) {
         [Console]::Out.WriteLine($current)
