@@ -6,11 +6,25 @@ import { createStoredSignal } from "@/components/signal-storage.hook";
 import { WorkspaceDisplayMode } from "@/components/workspaces.types";
 import { FaSolidDesktop } from "solid-icons/fa";
 import { ClaudeStatusIcons } from "./claude-status/claude-status-icons";
+import { toWorkspaceStates, type ClaudeState } from "./claude-status/snapshot";
 import { useClaudeStatus } from "./claude-status/use-claude-status";
+import { toHandleWorkspaceMap } from "./claude-status/workspace-handles";
 
 export function WorkspacesGlazewmWidget() {
   const providers = useProviders();
-  const states = useClaudeStatus();
+  const snapshot = useClaudeStatus();
+
+  const handleWorkspaces = createMemo(() =>
+    toHandleWorkspaceMap(providers.glazewm?.allWorkspaces ?? []),
+  );
+
+  const states = createMemo(() => {
+    const current = snapshot();
+    if (current === undefined) return new Map<string, readonly ClaudeState[]>();
+    return toWorkspaceStates(current, (handle) =>
+      handleWorkspaces().get(handle),
+    );
+  });
 
   const displayModeStorageKey = createMemo(() => {
     const deviceId = providers.glazewm?.currentMonitor.deviceName;

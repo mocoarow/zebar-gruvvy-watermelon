@@ -26,10 +26,16 @@ const file = (
 	mtime: string = AFTER_BOOT,
 ) => ({ name, mtime, content: statusContent(fields) });
 
-const snapshot = (files: WatcherSnapshot["files"]): WatcherSnapshot => ({
+const snapshot = (
+	files: WatcherSnapshot["files"],
+	extra: Partial<WatcherSnapshot> = {},
+): WatcherSnapshot => ({
 	bootTime: BOOT_TIME,
 	files,
+	...extra,
 });
+
+const noLocate = () => undefined;
 
 describe("toWorkspaceStates", () => {
 	it("should_groupStatesByWorkspace_when_filesAreValid", () => {
@@ -42,7 +48,7 @@ describe("toWorkspaceStates", () => {
 		]);
 
 		// when
-		const result = toWorkspaceStates(s);
+		const result = toWorkspaceStates(s, noLocate);
 
 		// then
 		expect(result).toEqual(
@@ -61,7 +67,7 @@ describe("toWorkspaceStates", () => {
 		]);
 
 		// when
-		const result = toWorkspaceStates(s);
+		const result = toWorkspaceStates(s, noLocate);
 
 		// then
 		expect(result.get("1")).toEqual(["running", "stopped"]);
@@ -75,7 +81,7 @@ describe("toWorkspaceStates", () => {
 		]);
 
 		// when
-		const result = toWorkspaceStates(s);
+		const result = toWorkspaceStates(s, noLocate);
 
 		// then
 		expect(result.get("1")).toEqual(["running", "stopped"]);
@@ -90,7 +96,7 @@ describe("toWorkspaceStates", () => {
 		]);
 
 		// when
-		const result = toWorkspaceStates(s);
+		const result = toWorkspaceStates(s, noLocate);
 
 		// then
 		expect(result.get("1")).toEqual(["running", "stopped"]);
@@ -105,7 +111,7 @@ describe("toWorkspaceStates", () => {
 		const names = s.files.map((f) => f.name);
 
 		// when
-		toWorkspaceStates(s);
+		toWorkspaceStates(s, noLocate);
 
 		// then
 		expect(s.files.map((f) => f.name)).toEqual(names);
@@ -116,7 +122,7 @@ describe("toWorkspaceStates", () => {
 		const s = snapshot([{ name: "a.json", mtime: AFTER_BOOT, content: "{not json" }]);
 
 		// when
-		const result = toWorkspaceStates(s);
+		const result = toWorkspaceStates(s, noLocate);
 
 		// then
 		expect(result.size).toBe(0);
@@ -127,7 +133,7 @@ describe("toWorkspaceStates", () => {
 		const s = snapshot([file("a.json", { state: "paused" })]);
 
 		// when
-		const result = toWorkspaceStates(s);
+		const result = toWorkspaceStates(s, noLocate);
 
 		// then
 		expect(result.size).toBe(0);
@@ -138,7 +144,7 @@ describe("toWorkspaceStates", () => {
 		const s = snapshot([file("a.json", { workspace: null })]);
 
 		// when
-		const result = toWorkspaceStates(s);
+		const result = toWorkspaceStates(s, noLocate);
 
 		// then
 		expect(result.size).toBe(0);
@@ -149,7 +155,7 @@ describe("toWorkspaceStates", () => {
 		const s = snapshot([file("a.json", {}, BEFORE_BOOT)]);
 
 		// when
-		const result = toWorkspaceStates(s);
+		const result = toWorkspaceStates(s, noLocate);
 
 		// then
 		expect(result.size).toBe(0);
@@ -160,7 +166,7 @@ describe("toWorkspaceStates", () => {
 		const s = snapshot([file("a.json", {}, "garbage")]);
 
 		// when
-		const result = toWorkspaceStates(s);
+		const result = toWorkspaceStates(s, noLocate);
 
 		// then
 		expect(result.size).toBe(0);
@@ -171,7 +177,7 @@ describe("toWorkspaceStates", () => {
 		const s = snapshot([file("a.json", {}, BOOT_TIME)]);
 
 		// when
-		const result = toWorkspaceStates(s);
+		const result = toWorkspaceStates(s, noLocate);
 
 		// then
 		expect(result.get("1")).toEqual(["running"]);
@@ -182,7 +188,7 @@ describe("toWorkspaceStates", () => {
 		const s = snapshot([file("a.json", { started_at: "yesterday" })]);
 
 		// when
-		const result = toWorkspaceStates(s);
+		const result = toWorkspaceStates(s, noLocate);
 
 		// then
 		expect(result.size).toBe(0);
@@ -193,10 +199,178 @@ describe("toWorkspaceStates", () => {
 		const s: WatcherSnapshot = { bootTime: "garbage", files: [file("a.json")] };
 
 		// when
-		const result = toWorkspaceStates(s);
+		const result = toWorkspaceStates(s, noLocate);
 
 		// then
 		expect(result.size).toBe(0);
+	});
+});
+
+describe("toWorkspaceStates placement", () => {
+	it("should_useLocatedWorkspace_when_handleIsLocated", () => {
+		// given
+		const s = snapshot([file("a.json", { workspace: "1", window_handle: 42 })]);
+
+		// when
+		const result = toWorkspaceStates(s, (h) => (h === 42 ? "3" : undefined));
+
+		// then
+		expect(result).toEqual(new Map([["3", ["running"]]]));
+	});
+
+	it("should_hideFile_when_handleIsNotLocated", () => {
+		// given
+		const s = snapshot([file("a.json", { window_handle: 42 })]);
+
+		// when
+		const result = toWorkspaceStates(s, noLocate);
+
+		// then
+		expect(result.size).toBe(0);
+	});
+
+	it("should_useWorkspaceField_when_handleIsMissing", () => {
+		// given
+		const s = snapshot([file("a.json", { workspace: "2", window_handle: null })]);
+
+		// when
+		const result = toWorkspaceStates(s, () => "9");
+
+		// then
+		expect(result).toEqual(new Map([["2", ["running"]]]));
+	});
+});
+
+describe("toWorkspaceStates staleness", () => {
+	it("should_hideFile_when_bootIdDiffersFromDistroBootId", () => {
+		// given
+		const s = snapshot([file("a.json", { boot_id: "old" })], {
+			distros: { Ubuntu_2: "new" },
+		});
+
+		// when
+		const result = toWorkspaceStates(s, noLocate);
+
+		// then
+		expect(result.size).toBe(0);
+	});
+
+	it("should_hideFile_when_bootIdDiffersAndPidExists", () => {
+		// given
+		const s = snapshot([{ ...file("a.json", { boot_id: "old" }), pidExists: true }], {
+			distros: { Ubuntu_2: "new" },
+		});
+
+		// when
+		const result = toWorkspaceStates(s, noLocate);
+
+		// then
+		expect(result.size).toBe(0);
+	});
+
+	it("should_matchDistroKeyIgnoringCase_when_comparingBootId", () => {
+		// given
+		const s = snapshot([file("a.json", { boot_id: "old", distro: "ubuntu_2" })], {
+			distros: { Ubuntu_2: "new" },
+		});
+
+		// when
+		const result = toWorkspaceStates(s, noLocate);
+
+		// then
+		expect(result.size).toBe(0);
+	});
+
+	it("should_keepFile_when_bootIdMatches", () => {
+		// given
+		const s = snapshot([file("a.json", { boot_id: "same" })], {
+			distros: { Ubuntu_2: "same" },
+		});
+
+		// when
+		const result = toWorkspaceStates(s, noLocate);
+
+		// then
+		expect(result.get("1")).toEqual(["running"]);
+	});
+
+	it("should_keepFile_when_distroBootIdIsNull", () => {
+		// given
+		const s = snapshot([file("a.json", { boot_id: "old" })], {
+			distros: { Ubuntu_2: null },
+		});
+
+		// when
+		const result = toWorkspaceStates(s, noLocate);
+
+		// then
+		expect(result.get("1")).toEqual(["running"]);
+	});
+
+	it("should_hideFile_when_pidDoesNotExist", () => {
+		// given
+		const s = snapshot([{ ...file("a.json"), pidExists: false }]);
+
+		// when
+		const result = toWorkspaceStates(s, noLocate);
+
+		// then
+		expect(result.size).toBe(0);
+	});
+
+	it("should_keepFile_when_pidExistsIsNull", () => {
+		// given
+		const s = snapshot([{ ...file("a.json"), pidExists: null }]);
+
+		// when
+		const result = toWorkspaceStates(s, noLocate);
+
+		// then
+		expect(result.get("1")).toEqual(["running"]);
+	});
+
+	it("should_hideFile_when_distroIsNotRunning", () => {
+		// given
+		const s = snapshot([file("a.json")], { running: ["Debian"] });
+
+		// when
+		const result = toWorkspaceStates(s, noLocate);
+
+		// then
+		expect(result.size).toBe(0);
+	});
+
+	it("should_keepFile_when_distroIsRunningWithDifferentCase", () => {
+		// given
+		const s = snapshot([file("a.json")], { running: ["ubuntu_2"] });
+
+		// when
+		const result = toWorkspaceStates(s, noLocate);
+
+		// then
+		expect(result.get("1")).toEqual(["running"]);
+	});
+
+	it("should_keepFile_when_distroIsMissingAndRunningLacksIt", () => {
+		// given
+		const s = snapshot([file("a.json", { distro: null })], { running: ["Debian"] });
+
+		// when
+		const result = toWorkspaceStates(s, noLocate);
+
+		// then
+		expect(result.get("1")).toEqual(["running"]);
+	});
+
+	it("should_keepFile_when_runningIsMissing", () => {
+		// given
+		const s = snapshot([file("a.json")]);
+
+		// when
+		const result = toWorkspaceStates(s, noLocate);
+
+		// then
+		expect(result.get("1")).toEqual(["running"]);
 	});
 });
 
