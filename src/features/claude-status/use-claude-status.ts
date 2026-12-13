@@ -2,25 +2,25 @@ import { createSignal, onCleanup, type Accessor } from "solid-js";
 import * as zebar from "zebar";
 import { nextDelayMs } from "./backoff";
 import { splitLines } from "./lines";
-import type { ClaudeState } from "./snapshot";
+import type { WatcherSnapshot } from "./snapshot";
 import { WATCHER_ARGS, WATCHER_PROGRAM } from "./watcher-command";
 import { reduceWatcher, type WatcherEvent, type WatcherState } from "./watcher-state";
 
-type States = ReadonlyMap<string, readonly ClaudeState[]>;
+type Snapshot = WatcherSnapshot | undefined;
 
-export function useClaudeStatus(): Accessor<States> {
-	let state: WatcherState = { states: new Map(), failures: 0 };
+export function useClaudeStatus(): Accessor<Snapshot> {
+	let state: WatcherState = { snapshot: undefined, failures: 0 };
 	let rest = "";
 	let disposed = false;
 	let watcher: Awaited<ReturnType<typeof zebar.shellSpawn>> | undefined;
 	let timer: ReturnType<typeof setTimeout> | undefined;
-	const [states, setStates] = createSignal<States>(state.states);
+	const [snapshot, setSnapshot] = createSignal<Snapshot>(state.snapshot);
 
 	const dispatch = (event: WatcherEvent) => {
 		const next = reduceWatcher(state, event);
-		const changed = next.states !== state.states;
+		const changed = next.snapshot !== state.snapshot;
 		state = next;
-		if (changed) setStates(() => next.states);
+		if (changed) setSnapshot(() => next.snapshot);
 	};
 
 	const onChunk = (chunk: string) => {
@@ -68,5 +68,5 @@ export function useClaudeStatus(): Accessor<States> {
 		watcher?.kill();
 	});
 
-	return states;
+	return snapshot;
 }
