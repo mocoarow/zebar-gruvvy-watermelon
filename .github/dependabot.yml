@@ -13,3 +13,9 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "build"
+    groups:
+      # @vitest/coverage-v8 requires the exact same version of vitest.
+      vitest:
+        patterns:
+          - "vitest"
+          - "@vitest/*"
